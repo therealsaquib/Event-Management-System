@@ -15,6 +15,18 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog"
 import { removeAttendee } from "@/actions/attendees"
 import { Prisma } from "@prisma/client"
 
@@ -38,7 +50,7 @@ export function AttendeeList({ attendees, eventId }: AttendeeListProps) {
 
       // Optimistically update
       const previousData = queryClient.getQueryData(["event", eventId])
-      
+
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       queryClient.setQueryData(["event", eventId], (old: any) => {
         if (!old) return old
@@ -47,7 +59,7 @@ export function AttendeeList({ attendees, eventId }: AttendeeListProps) {
           ...old,
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           attendees: old.attendees.filter((a: any) => a.id !== attendeeId),
-           _count: {
+          _count: {
             ...old._count,
             attendees: old._count.attendees - 1 // simplistic count update
           }
@@ -96,7 +108,7 @@ export function AttendeeList({ attendees, eventId }: AttendeeListProps) {
                 exit={{ opacity: 0, height: 0 }}
                 layout
                 className="group border-b transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted"
-                // Adding HTML table row requirement manually since motion.tr renders a 'tr'
+              // Adding HTML table row requirement manually since motion.tr renders a 'tr'
               >
                 <TableCell>
                   <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
@@ -107,15 +119,35 @@ export function AttendeeList({ attendees, eventId }: AttendeeListProps) {
                 <TableCell>{attendee.email}</TableCell>
                 <TableCell>{format(new Date(attendee.registeredAt), "PPP")}</TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                    onClick={() => remove(attendee.id)}
-                    disabled={isPending}
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        disabled={isPending}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          This will permanently remove <strong>{attendee.name}</strong> from the guest list. A cancellation email will be sent.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancel</AlertDialogCancel>
+                        <AlertDialogAction
+                          onClick={() => remove(attendee.id)}
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        >
+                          {isPending ? "Removing..." : "Remove"}
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
                 </TableCell>
               </motion.tr>
             ))}
